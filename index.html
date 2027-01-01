@@ -245,7 +245,7 @@ page:()=>`<label>Titre<input id="f_title" value="${esc(S.title)}"></label><label
   <h2>Bas de page</h2><div class="g" style="--n:4">${[0,1,2,3].map(n=>bt('ntab',n,n?n+' tab.':'Aucune','',`aria-pressed="${S.tabs.length===n}"`)).join('')}</div><div class="g" style="--n:1;margin-top:6px">${bt('diag','','Six diagrammes d’accords','',`aria-pressed="${S.diag}"`)}</div>
   ${S.tabs.map((t,i)=>`<label>Nom de la tablature ${i+1}<input id="tn${i}" value="${esc(t.n||'')}"></label>`).join('')}
   <label>Notes<textarea id="f_notes" rows="3">${esc(S.notes)}</textarea></label>
-  <h2>Ce morceau</h2><div class="g" style="--n:2">${bt('part','','Partager','Envoyer cette grille à quelqu’un qui utilise aussi le logiciel','style="grid-column:1/-1"')}${bt('dupl','','Dupliquer')}${bt('suppr','',supOk?'Confirmer ?':'Supprimer')}</div>
+  <h2>Ce morceau</h2><div class="g" style="--n:2">${bt('envoyerGrille','','Partager','Envoyer cette grille à quelqu’un qui utilise aussi le logiciel','style="grid-column:1/-1"')}${bt('dupl','','Dupliquer')}${bt('suppr','',supOk?'Confirmer ?':'Supprimer')}</div>
   <h2>Sauvegarde</h2><div class="g" style="--n:2">${bt('expj','','Tout enregistrer')}${bt('impj','','Importer')}</div>${window.Synchro?Synchro.panneau(bt):''}`,
 tab:()=>{const t=S.tabs[T.i],n=Dessin.longueur(t),B=Dessin.traits(t);return`<p>Touche une corde, tape le numéro de case, puis Entrée. Une position vaut une croche.</p><h2>Case</h2><div class="g p" style="--n:6">${[...Array(16).keys()].map(n=>bt('case',n,n)).join('')}${['x','h','p','b','/','~'].map(n=>bt('case',n,n,{x:'Étouffé',h:'Hammer-on',p:'Pull-off',b:'Bend','/':'Slide','~':'Vibrato'}[n])).join('')}${bt('case','','⌫','Effacer')}</div>
   <h2>Rythme de la note</h2><div class="g p" style="--n:5">${RTAB.map(([v,n])=>bt('rt',v,vignette(p=>Dessin.rythmeTab(p,{r:{0:v},l:1,b:[]},0,9,7.2),9,7,34),n,`aria-pressed="${(t.r?.[T.c]||'')[0]===v}"`)).join('')}</div>
@@ -320,7 +320,7 @@ const ACT={
   psup:()=>modif(()=>{const t=S.tabs[T.i],l=Dessin.longueur(t),b=Dessin.traits(t);for(let s=0;s<6;s++)delete t.v[T.c+'_'+s];if(t.r)delete t.r[T.c];if(t.p)delete t.p[T.c];decaler(t,T.c,-1);t.l=l-1;t.b=trier(b.map(x=>x>T.c?x-1:x),t.l);if(t.k&&T.c<t.k&&!--t.k)delete t.k;borne()}),
   corde:v=>{const t=S.tabs[T.i],d=+v,q=Object.entries(t.v).map(([k,x])=>{const[c,s]=k.split('_').map(Number);return[c,s+d,x]});if(q.some(([,s])=>s<0||s>5))return dire('Impossible : une note sortirait de la portée.');modif(()=>{t.v=Object.fromEntries(q.map(([c,s,x])=>[c+'_'+s,x]));T.s=Math.max(0,Math.min(5,T.s+d))})},
   dvid:()=>modif(()=>{S.dg[di]={}}),
-  part:()=>partager([S]),
+  envoyerGrille:()=>partager([S]),
   dupl:()=>{const n=copie(S);n.id=vierge().id;n.title=(n.title||'Sans titre')+' (copie)';ouvrir(n);sauver()},
   suppr:()=>{if(!supOk){supOk=true;return}supOk=false;const id=S.id;delete tous[id];delete sales[id];for(const l of Object.values(listes))if(l.m.includes(id))sauverListe({...l,m:l.m.filter(i=>i!==id)});cache();window.Synchro?.supprimer('g',id);if(base)base.doc('grilles/'+id).delete().catch(()=>dire('La suppression n’a pas pu être enregistrée.'));const r=Object.values(tous)[0];ouvrir(r?copie(r):vierge())},
   expj:()=>livrer('grilles-sauvegarde.json',JSON.stringify({grilles:Object.values(tous),listes:Object.values(listes)},null,1)),
