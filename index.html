@@ -6,7 +6,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b121b">
 <link rel="icon" href="icone-192.png">
-<link rel="apple-touch-icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-pomme-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Grilles">
 <script>window.APPLI=1</script>
 <script src="fonts.js"></script>
 <style>
@@ -100,6 +103,7 @@ dialog input,dialog select{background:var(--creux)}dialog .bas{display:flex;gap:
 #lfile{list-style:none;margin:14px 0 0;padding:0}#lfile li{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid #fff3;overflow-wrap:anywhere}#lfile button{background:var(--creux);flex:none}
 </style>
 <style>
+#dpc .lp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:8px 0;border-top:1px solid #fff3}#dpc .lp small{display:block;color:var(--doux);font-size:14px}#dpc select{width:auto;max-width:190px}
 #dbib[open]{display:flex;flex-direction:column;height:min(720px,calc(100dvh - 24px));overflow:hidden}
 #dbib .tri{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}#dbib .tri button{background:var(--creux)}
 #dbib [hidden]{display:none!important}#dbib .tri:empty{display:none}#dbib #bact{margin-top:0}#dbib #bchips{max-height:104px;overflow:auto}
@@ -128,7 +132,8 @@ dialog input,dialog select{background:var(--creux)}dialog .bas{display:flex;gap:
 <ul id="lfile" aria-live="polite"></ul>
 <div class="bas"><button id="lgo" class="fort" disabled>Lire</button><button id="lstop" hidden>Arrêter</button><button id="lfin">Fermer</button></div></dialog>
 <div id="msg" role="alert" hidden style="position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#fff;color:#111;padding:12px 18px;border-radius:6px;box-shadow:0 4px 20px #0008;max-width:90vw;z-index:9"></div>
-<input type="file" id="fich" accept=".json" hidden>
+<input type="file" id="fich" accept=".json,.txt,application/json,text/plain" hidden>
+<dialog id="dpart" aria-labelledby="dpt"><h2 id="dpt"></h2><div id="dpc"></div><div class="bas" id="dpb"></div></dialog>
 <script src="dessin.js"></script>
 <dialog id="dsync" aria-labelledby="dst"><h2 id="dst">Synchronisation</h2><div id="dsyncc"></div></dialog>
 <script src="qrcode.js"></script>
@@ -240,7 +245,7 @@ page:()=>`<label>Titre<input id="f_title" value="${esc(S.title)}"></label><label
   <h2>Bas de page</h2><div class="g" style="--n:4">${[0,1,2,3].map(n=>bt('ntab',n,n?n+' tab.':'Aucune','',`aria-pressed="${S.tabs.length===n}"`)).join('')}</div><div class="g" style="--n:1;margin-top:6px">${bt('diag','','Six diagrammes d’accords','',`aria-pressed="${S.diag}"`)}</div>
   ${S.tabs.map((t,i)=>`<label>Nom de la tablature ${i+1}<input id="tn${i}" value="${esc(t.n||'')}"></label>`).join('')}
   <label>Notes<textarea id="f_notes" rows="3">${esc(S.notes)}</textarea></label>
-  <h2>Ce morceau</h2><div class="g" style="--n:2">${bt('dupl','','Dupliquer')}${bt('suppr','',supOk?'Confirmer ?':'Supprimer')}</div>
+  <h2>Ce morceau</h2><div class="g" style="--n:2">${bt('part','','Partager','Envoyer cette grille à quelqu’un qui utilise aussi le logiciel','style="grid-column:1/-1"')}${bt('dupl','','Dupliquer')}${bt('suppr','',supOk?'Confirmer ?':'Supprimer')}</div>
   <h2>Sauvegarde</h2><div class="g" style="--n:2">${bt('expj','','Tout enregistrer')}${bt('impj','','Importer')}</div>${window.Synchro?Synchro.panneau(bt):''}`,
 tab:()=>{const t=S.tabs[T.i],n=Dessin.longueur(t),B=Dessin.traits(t);return`<p>Touche une corde, tape le numéro de case, puis Entrée. Une position vaut une croche.</p><h2>Case</h2><div class="g p" style="--n:6">${[...Array(16).keys()].map(n=>bt('case',n,n)).join('')}${['x','h','p','b','/','~'].map(n=>bt('case',n,n,{x:'Étouffé',h:'Hammer-on',p:'Pull-off',b:'Bend','/':'Slide','~':'Vibrato'}[n])).join('')}${bt('case','','⌫','Effacer')}</div>
   <h2>Rythme de la note</h2><div class="g p" style="--n:5">${RTAB.map(([v,n])=>bt('rt',v,vignette(p=>Dessin.rythmeTab(p,{r:{0:v},l:1,b:[]},0,9,7.2),9,7,34),n,`aria-pressed="${(t.r?.[T.c]||'')[0]===v}"`)).join('')}</div>
@@ -315,6 +320,7 @@ const ACT={
   psup:()=>modif(()=>{const t=S.tabs[T.i],l=Dessin.longueur(t),b=Dessin.traits(t);for(let s=0;s<6;s++)delete t.v[T.c+'_'+s];if(t.r)delete t.r[T.c];if(t.p)delete t.p[T.c];decaler(t,T.c,-1);t.l=l-1;t.b=trier(b.map(x=>x>T.c?x-1:x),t.l);if(t.k&&T.c<t.k&&!--t.k)delete t.k;borne()}),
   corde:v=>{const t=S.tabs[T.i],d=+v,q=Object.entries(t.v).map(([k,x])=>{const[c,s]=k.split('_').map(Number);return[c,s+d,x]});if(q.some(([,s])=>s<0||s>5))return dire('Impossible : une note sortirait de la portée.');modif(()=>{t.v=Object.fromEntries(q.map(([c,s,x])=>[c+'_'+s,x]));T.s=Math.max(0,Math.min(5,T.s+d))})},
   dvid:()=>modif(()=>{S.dg[di]={}}),
+  part:()=>partager([S]),
   dupl:()=>{const n=copie(S);n.id=vierge().id;n.title=(n.title||'Sans titre')+' (copie)';ouvrir(n);sauver()},
   suppr:()=>{if(!supOk){supOk=true;return}supOk=false;const id=S.id;delete tous[id];delete sales[id];for(const l of Object.values(listes))if(l.m.includes(id))sauverListe({...l,m:l.m.filter(i=>i!==id)});cache();window.Synchro?.supprimer('g',id);if(base)base.doc('grilles/'+id).delete().catch(()=>dire('La suppression n’a pas pu être enregistrée.'));const r=Object.values(tous)[0];ouvrir(r?copie(r):vierge())},
   expj:()=>livrer('grilles-sauvegarde.json',JSON.stringify({grilles:Object.values(tous),listes:Object.values(listes)},null,1)),
@@ -439,7 +445,8 @@ function montrer(ms=4000){J.classList.remove('cache');clearTimeout(tj);tj=setTim
 const garder=async()=>{try{veille=await navigator.wakeLock?.request('screen')}catch{}}; // empêche l'écran de s'éteindre, si le navigateur le permet
 function entrer(){
   if(encre)$('stylo').click();jeu=true;document.body.classList.add('jeu');J.hidden=false;V.scrollTop=V.scrollLeft=0;rendre();montrer();F.focus({preventScroll:true});garder();
-  try{document.documentElement.requestFullscreen?.({navigationUI:'hide'})?.catch(()=>{})}catch{}
+  // sur iPad, glisser vers le bas quitterait le plein écran de Safari : l'application installée occupe déjà l'écran
+  if(!IOS)try{document.documentElement.requestFullscreen?.({navigationUI:'hide'})?.catch(()=>{})}catch{}
 }
 function quitter(){
   if(!jeu)return;jeu=false;gl=null;remettre();document.body.classList.remove('jeu','page','loupe');J.hidden=true;clearTimeout(tj);veille?.release?.().catch(()=>{});veille=null;
@@ -561,7 +568,7 @@ function biblio(){
   const cmp=(x,y)=>(x||'\uffff').localeCompare(y||'\uffff','fr',{sensitivity:'base',numeric:true}),ok=s=>{const h=cherchable(s);return(!seulV||s.averif)&&q.every(m=>h.includes(m))};
   const ordre=l&&!ajout,L=ordre?dans.map(i=>tous[i]).filter(ok):D.filter(ok).sort((x,y)=>tri==='auteur'&&cmp(x.author,y.author)||cmp(x.title,y.title));
   $('bchips').innerHTML=`<button data-l="" aria-pressed="${!vue}">Toutes</button>`+Object.values(listes).sort((x,y)=>cmp(x.nom,y.nom)).map(x=>`<button data-l="${esc(x.id)}" aria-pressed="${vue===x.id}">${esc(x.nom)} (${morceauxDe(x).length})</button>`).join('')+'<button data-neuf="1">+ Nouvelle liste</button>';
-  $('bact').innerHTML=!l||forme?'':ajout?'<button data-b="fini" class="fort">Terminé</button>':`${dans.length?'<button data-b="jouer" class="fort">Jouer la liste</button>':''}<button data-b="ajout"${dans.length?'':' class="fort"'}>Ajouter des morceaux</button>${dans.length?'<button data-b="pdf">PDF de la liste</button>':''}<button data-b="nom">Renommer</button><button data-b="sup">${supL?'Confirmer ?':'Supprimer la liste'}</button>`;
+  $('bact').innerHTML=!l||forme?'':ajout?'<button data-b="fini" class="fort">Terminé</button>':`${dans.length?'<button data-b="jouer" class="fort">Jouer la liste</button>':''}<button data-b="ajout"${dans.length?'':' class="fort"'}>Ajouter des morceaux</button>${dans.length?'<button data-b="pdf">PDF de la liste</button><button data-b="part">Partager</button>':''}<button data-b="nom">Renommer</button><button data-b="sup">${supL?'Confirmer ?':'Supprimer la liste'}</button>`;
   $('bform').hidden=!forme;$('btri').hidden=!!ordre;
   let av=null;const corps=s=>`<b>${esc(s.title||'Sans titre')}</b><small>${esc(s.author||'Sans auteur')}</small>`;
   $('blist').innerHTML=L.map(s=>{const id=esc(s.id);
@@ -584,6 +591,7 @@ $('bact').onclick=async e=>{const b=e.target.closest('button')?.dataset.b,l=list
   else if(b==='nom'){forme='nom';$('bnom').value=l.nom;biblio();$('bnom').focus();return}
   else if(b==='jouer'){suivre(l.id);const i=morceauxDe(l)[0];$('dbib').close();if(i!==S.id)ouvrir(copie(tous[i]));entrer();return}
   else if(b==='pdf'){await exporter(morceauxDe(l).map(i=>tous[i]),l.nom);return}
+  else if(b==='part'){await partager(morceauxDe(l).map(i=>tous[i]),l);return}
   else if(b==='sup'){if(!supL)supL=true;else{supL=false;delete listes[l.id];delete salesL[l.id];if(enCours===l.id)suivre('');vue='';cache();window.Synchro?.supprimer('l',l.id);if(base)base.doc('listes/'+l.id).delete().catch(()=>dire('La suppression n’a pas pu être enregistrée.'))}}
   biblio()};
 function ouvrirBiblio(){$('bq').value='';seulV=ajout=supL=false;forme='';vue=listes[enCours]?enCours:'';biblio();$('dbib').showModal();if(matchMedia('(pointer:fine)').matches)$('bq').focus();else $('bfin').focus();$('blist').querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'})}
@@ -610,21 +618,59 @@ $('fich').onchange=async e=>{
   let neuf=0,mis=0,garde=0,un=null;
   try{const lu=JSON.parse(await e.target.files[0].text()),L=[].concat(lu.grilles||lu);if(!L.length)throw 0;
     if(L.some(s=>!s||typeof s.id!=='string'||!Array.isArray(s.rows)))throw 0;
+    if(lu.partage){recevoir({...lu,grilles:L});e.target.value='';return}
     // une grille déjà présente n'est remplacée que par une version plus récente
     for(const s of L){const v=tous[s.id];if(v&&(canon(v)===canon(s)||(v.maj||0)>=(s.maj||0))){garde++;continue}v?mis++:neuf++;tous[s.id]=s;sales[s.id]=1;if(!un||s.id===S.id)un=s.id}
     for(const l of lu.listes||[])if(l?.id&&Array.isArray(l.m)&&!(listes[l.id]&&(listes[l.id].maj||0)>=(l.maj||0))){listes[l.id]={id:String(l.id),nom:String(l.nom||'Liste'),m:l.m.map(String),maj:+l.maj||0};salesL[l.id]=1}
     if(un)ouvrir(copie(tous[un]));cache();envoyer();
     dire(`Import terminé : ${neuf} ajoutée${neuf>1?'s':''}, ${mis} mise${mis>1?'s':''} à jour, ${garde} déjà à jour.`)}
-  catch{dire('Ce fichier n’est pas une sauvegarde de grilles.')}e.target.value=''};
+  catch{dire('Ce fichier n’est ni une sauvegarde ni un partage de grilles.')}e.target.value=''};
 let tm=0;function dire(t){(document.querySelector('dialog[open]')||document.body).append($('msg'));$('msg').textContent=t;$('msg').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('msg').hidden=true,4500)}
 
 // ---------- export
 let dl=null;
+const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
 const script=u=>new Promise((o,n)=>{const s=document.createElement('script');s.src=u;s.onload=o;s.onerror=n;document.head.append(s)});
 const lib=()=>window.jspdf?Promise.resolve():script(window.APPLI?'jspdf.umd.min.js':'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js');
 async function livrer(nom,data){
   if(dl){try{await dl.save({filename:nom,data})}catch(e){if(e?.code==='host_unavailable')dire('L’application Claude ne sait pas enregistrer ici. Ouvre cette page dans Chrome pour exporter.');else if(e?.code!=='declined')dire('L’export a échoué. Réessaie dans un instant.')}return}
-  const l=document.createElement('a');l.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));l.download=nom;l.click();
+  const b=data instanceof Blob?data:new Blob([data]);
+  if(IOS&&await feuille(nom,b))return; // sur iPad, une application installée ne sait pas télécharger : on passe par le menu de partage
+  const l=document.createElement('a');l.href=URL.createObjectURL(b);l.download=nom;l.click();setTimeout(()=>URL.revokeObjectURL(l.href),60000);
+}
+// menu de partage de l'appareil ; renvoie false s'il n'est pas disponible
+async function feuille(nom,b){
+  const f=new File([b],nom,{type:nom.endsWith('.pdf')?'application/pdf':'text/plain'});if(!navigator.canShare?.({files:[f]}))return false;
+  const go=()=>navigator.share({files:[f],title:nom.replace(/\.[^.]+$/,'')});
+  try{await go();return true}catch(e){if(e?.name==='AbortError')return true;if(e?.name!=='NotAllowedError')return false}
+  // la préparation a duré trop longtemps pour que l'appareil relie le partage au premier appui : on redemande un appui
+  return new Promise(r=>{fenetre('Fichier prêt',`<p>${esc(nom)}</p>`,[['Enregistrer ou envoyer',async()=>{$('dpart').close();try{await go();r(true)}catch(e){r(e?.name==='AbortError')}},1],['Annuler',()=>{$('dpart').close();r(true)}]])});
+}
+function fenetre(titre,corps,boutons){
+  $('dpt').textContent=titre;$('dpc').innerHTML=corps;$('dpb').replaceChildren(...boutons.map(([t,f,fort])=>{const b=document.createElement('button');b.textContent=t;if(fort)b.className='fort';b.onclick=f;return b}));
+  if(!$('dpart').open)$('dpart').showModal();
+}
+// ---------- partage d'une grille ou d'une liste avec un autre utilisateur
+async function partager(G,l){
+  const nette=s=>{s=copie(s);delete s.averif;delete s.doutes;delete s.trop;return s};
+  const o={partage:1,grilles:G.map(nette),listes:l?[{id:l.id,nom:l.nom,m:G.map(s=>s.id),maj:l.maj||0}]:[]};
+  const nom=('Grilles - '+(l?l.nom:G[0].title||'Sans titre')).replace(/[^\p{L}\p{N} ._-]/gu,' ').replace(/\s+/g,' ').trim()+'.txt',b=new Blob([JSON.stringify(o)],{type:'text/plain'});
+  if(!dl&&matchMedia('(pointer:coarse)').matches&&await feuille(nom,b))return;
+  await livrer(nom,b);dire('Envoie ce fichier tel quel. Pour l’ouvrir : onglet Page, puis Importer.');
+}
+function recevoir(o){ // rien n'est remplacé sans un choix explicite
+  const G=o.grilles,L=(o.listes||[]).filter(l=>l&&typeof l.id==='string'&&Array.isArray(l.m));
+  const etatG=s=>!tous[s.id]?'neuve':canon(tous[s.id])===canon(s)?'pareille':'differente',etatL=l=>!listes[l.id]?'neuve':JSON.stringify([listes[l.id].nom,listes[l.id].m])===JSON.stringify([l.nom,l.m])?'pareille':'differente';
+  const choix=(k,i)=>`<select data-k="${k}" data-i="${i}" aria-label="Que faire"><option value="deux">Garder les deux</option><option value="remplacer">Remplacer la mienne</option><option value="non">Ne pas importer</option></select>`,mot={neuve:'Nouvelle',pareille:'Déjà à jour'};
+  const rg=(k,i,t,d,e)=>`<div class="lp"><span><b>${esc(t||'Sans titre')}</b><small>${esc(d)}${e==='differente'?(d?', ':'')+'différente de la tienne':''}</small></span>${e==='differente'?choix(k,i):`<span>${mot[e]}</span>`}</div>`;
+  const eg=G.map(etatG),el=L.map(etatL),n=[...eg,...el].filter(e=>e!=='pareille').length;
+  const corps=L.map((l,i)=>rg('l',i,'Liste : '+(l.nom||''),'',el[i])).join('')+G.map((s,i)=>rg('g',i,s.title,s.author||'',eg[i])).join('');
+  if(!n){fenetre('Partage reçu','<p>Tu as déjà tout ce que contient ce fichier.</p>',[['Fermer',()=>$('dpart').close(),1]]);return}
+  fenetre('Partage reçu',corps,[['Ajouter à mes grilles',()=>{
+    const c=(k,i,e)=>e==='differente'?$('dpc').querySelector(`select[data-k=${k}][data-i="${i}"]`).value:e==='neuve'?'remplacer':'non',id={};let un=null,nb=0;
+    G.forEach((s,i)=>{const q=c('g',i,eg[i]);if(q==='non')return;s=norm(copie(s));delete s.averif;if(q==='deux'){const v=s.id;s.id=vierge().id;id[v]=s.id;s.title=(s.title||'Sans titre')+' (reçue)'}s.maj=Date.now();tous[s.id]=s;sales[s.id]=1;nb++;if(!un||s.id===S.id)un=s.id});
+    L.forEach((l,i)=>{const q=c('l',i,el[i]);if(q==='non')return;const z={id:q==='deux'?'l'+vierge().id:l.id,nom:String(l.nom||'Liste').slice(0,40)+(q==='deux'?' (reçue)':''),m:l.m.map(x=>id[x]||String(x)),maj:Date.now()};listes[z.id]=z;salesL[z.id]=1});
+    $('dpart').close();cache();envoyer();if(un)ouvrir(copie(tous[un]));else liste();dire(nb?`${nb} grille${nb>1?'s ajoutées':' ajoutée'} ou mise${nb>1?'s':''} à jour.`:'Import terminé.')},1],['Annuler',()=>$('dpart').close()]]);
 }
 async function exporter(x,titre){
   try{await lib()}catch{return dire('Le module PDF n’a pas pu être chargé. Vérifie la connexion.')}

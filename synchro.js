@@ -25,7 +25,7 @@ const Y=window.Synchro={active:true,gele:false,
   // regroupe les modifications rapprochées avant l'envoi
   lancer(vite){if(!P||Y.gele)return;if(!c.url){P.etat('Enregistré sur cet appareil');return}clearTimeout(minu);if(!vite)P.etat('Enregistré ici, envoi…');minu=setTimeout(envoi,vite?50:2500)},
   panneau:bt=>`<h2>Synchronisation</h2><p>${c.url?(dernier?'Dernière synchronisation à '+heure()+'.':'Connectée à ton Google Drive.'):'Les grilles sont gardées sur cet appareil seulement.'}</p><div class="g" style="--n:${c.url?2:1}">${c.url?bt('synchroGo','','Synchroniser'):''}${bt('synchro','',c.url?'Réglages':'Connecter à Google Drive')}</div>`,
-  ouvrir(){dessiner();$('dsync').showModal()}
+  ouvrir(){$('dst').textContent='Synchronisation';dessiner();$('dsync').showModal()}
 };
 function modifs(){
   const L=[];if(!P)return L;
@@ -76,10 +76,10 @@ function lien(){
 function dessiner(){
   const D=$('dsyncc');
   if(attente)D.innerHTML='<p>Un lien propose de synchroniser cet appareil avec un Google Drive. N’accepte que s’il vient de ton autre appareil.</p><div class="bas"><button data-s="accepter" class="fort">Connecter cet appareil</button><button data-s="refuser">Refuser</button></div>';
-  else if(!c.url)D.innerHTML='<p>Colle l’adresse et la clé données par ton script Google (voir le guide d’installation).</p><label>Adresse du script<input id="su" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec"></label><label>Clé<input id="sk" autocomplete="off" spellcheck="false"></label><p id="serr" role="alert" style="color:#ffb3b3"></p><div class="bas"><button data-s="connecter" class="fort">Connecter</button><button data-s="fermer">Fermer</button></div>';
+  else if(!c.url)D.innerHTML='<p>Colle l’adresse et la clé données par ton script Google (voir le guide d’installation). Tu peux aussi coller, dans la première case, le lien de connexion copié sur ton autre appareil.</p><label>Adresse du script, ou lien de connexion<input id="su" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec"></label><label>Clé<input id="sk" autocomplete="off" autocapitalize="off" spellcheck="false"></label><p id="serr" role="alert" style="color:#ffb3b3"></p><div class="bas"><button data-s="connecter" class="fort">Connecter</button><button data-s="fermer">Fermer</button></div>';
   else{
     const u=location.origin+location.pathname+'#c='+b64(JSON.stringify({u:c.url,k:c.cle})),q=qrcode(0,'L');q.addData(u);q.make();
-    D.innerHTML=`<p>Pour connecter la tablette, scanne ce code avec son appareil photo et ouvre le lien dans Chrome. Il donne accès à tes grilles : ne le partage pas.</p><div style="background:#fff;padding:14px;width:min(300px,100%);margin:12px auto;border-radius:6px">${q.createSvgTag({cellSize:4,margin:0,scalable:true})}</div><div class="bas"><button data-s="copier">Copier le lien</button><button data-s="couper">${D.dataset.sur?'Confirmer ?':'Déconnecter cet appareil'}</button><button data-s="fermer" class="fort">Fermer</button></div>`;D.dataset.u=u}
+    D.innerHTML=`<p>Pour connecter la tablette, scanne ce code avec son appareil photo et ouvre le lien dans Chrome. Sur un iPad, copie plutôt le lien et colle-le dans l’application installée : Page, Connecter à Google Drive. Ce code donne accès à tes grilles : ne le partage pas.</p><div style="background:#fff;padding:14px;width:min(300px,100%);margin:12px auto;border-radius:6px">${q.createSvgTag({cellSize:4,margin:0,scalable:true})}</div><div class="bas"><button data-s="copier">Copier le lien</button><button data-s="couper">${D.dataset.sur?'Confirmer ?':'Déconnecter cet appareil'}</button><button data-s="fermer" class="fort">Fermer</button></div>`;D.dataset.u=u}
 }
 async function brancherSur(url,cle){
   const r=await appel(url,{cle,lot:'',depuis:0,modifs:[],essai:1});if(!r.ok)throw{lu:r.erreur==='cle'?'Clé refusée. Recopie-la depuis le journal du script.':'Erreur du script : '+String(r.erreur).slice(0,120)};
@@ -89,7 +89,7 @@ async function clic(e){
   const s=e.target.closest('button')?.dataset.s,D=$('dsyncc');if(!s)return;const f=()=>$('dsync').close();if(s!=='couper')delete D.dataset.sur;
   if(s==='fermer')f();else if(s==='refuser'){attente=null;f()}
   else if(s==='accepter'){const o=attente;e.target.disabled=true;try{await brancherSur(o.u,o.k);attente=null;f();P.dire('Appareil connecté. Tes grilles arrivent.')}catch(x){e.target.disabled=false;P.dire(x.lu||'Pas de connexion à Google. Réessaie dans un instant.')}}
-  else if(s==='connecter'){const u=$('su').value.trim(),k=$('sk').value.trim(),E=t=>$('serr').textContent=t;if(!URLOK.test(u))return E('L’adresse doit commencer par https://script.google.com/macros/s/ et finir par /exec.');if(!k)return E('La clé manque.');
+  else if(s==='connecter'){let u=$('su').value.trim(),k=$('sk').value.trim();const lc=/#c=([\w-]+)$/.exec(u);if(lc)try{const o=JSON.parse(d64(lc[1]));u=String(o.u);k=String(o.k)}catch{}const E=t=>$('serr').textContent=t;if(!URLOK.test(u))return E('L’adresse doit commencer par https://script.google.com/macros/s/ et finir par /exec.');if(!k)return E('La clé manque.');
     e.target.disabled=true;E('Connexion…');try{await brancherSur(u,k);dessiner();P.rafraichir()}catch(x){e.target.disabled=false;E(x.lu||'Pas de réponse. Vérifie la connexion et que le script est déployé avec l’accès « Tout le monde ».')}}
   else if(s==='copier'){try{await navigator.clipboard.writeText(D.dataset.u);e.target.textContent='Lien copié'}catch{P.dire('La copie n’a pas fonctionné.')}}
   else if(s==='couper'){if(!D.dataset.sur){D.dataset.sur=1;dessiner();return}delete D.dataset.sur;c={bases:{},supprs:{},depuis:0};garder();dernier=0;P.etat('Enregistré sur cet appareil');P.rafraichir();f()}
@@ -104,5 +104,9 @@ if(navigator.locks){const pr=sessionStorage.getItem('prendre');sessionStorage.re
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 let inst=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e;$('installer').hidden=false});
 addEventListener('appinstalled',()=>{$('installer').hidden=true});
-$('installer').onclick=async()=>{if(!inst)return;inst.prompt();await inst.userChoice;inst=null;$('installer').hidden=true};
+const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+if(ios&&!navigator.standalone)$('installer').hidden=false; // Apple ne permet pas d'installation par bouton : on explique la marche à suivre
+$('installer').onclick=async()=>{
+  if(ios&&!inst){$('dsyncc').innerHTML='<p>Dans Safari :</p><ol style="margin:0;padding-left:1.4em;line-height:1.7"><li>Touche le bouton Partager (un carré avec une flèche vers le haut).</li><li>Choisis « Sur l’écran d’accueil », puis « Ajouter ».</li><li>Ouvre ensuite Grilles avec sa nouvelle icône.</li></ol><p>Installe avant de saisir des grilles : sur iPad, l’application ne voit pas celles créées dans Safari. Si tu en as déjà, transfère-les avec Page, Tout enregistrer, puis Importer.</p><div class="bas"><button data-s="fermer" class="fort">J’ai compris</button></div>';$('dst').textContent='Installer sur iPad';$('dsync').showModal();return}
+  if(!inst)return;inst.prompt();await inst.userChoice;inst=null;$('installer').hidden=true};
 })();

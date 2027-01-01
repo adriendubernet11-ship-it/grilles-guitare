@@ -1,5 +1,5 @@
 // Garde une copie de l'application pour qu'elle s'ouvre sans connexion. En ligne, la version la plus récente est toujours prise.
-const C='grilles-appli',F=['./','index.html','dessin.js','fonts.js','synchro.js','qrcode.js','jspdf.umd.min.js','manifest.webmanifest','icone-192.png','icone-512.png','icone-masque-512.png'];
+const C='grilles-appli',F=['./','index.html','dessin.js','fonts.js','synchro.js','qrcode.js','jspdf.umd.min.js','manifest.webmanifest','icone-192.png','icone-512.png','icone-masque-512.png','icone-pomme-180.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(f=>new Request(f,{cache:'reload'})))));self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{
